@@ -1,0 +1,9 @@
+services:
+  dating-bot:
+    build: .
+    container_name: dating-bot
+    restart: always
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    command: python run.py

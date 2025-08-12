@@ -1,0 +1,16 @@
+[Unit]
+Description=Dating Telegram Bot (aiogram v3)
+After=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/root/dating-bot-advanced
+Environment="PYTHONUNBUFFERED=1"
+EnvironmentFile=/home/root/dating-bot-advanced/.env
+ExecStart=/home/root/dating-bot-advanced/.venv/bin/python /home/root/dating-bot-advanced/run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
