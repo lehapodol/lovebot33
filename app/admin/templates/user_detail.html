@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Профиль {{ u.id }}{% endblock %}
+{% block body %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Профиль</h3>
+    <p><strong>ID:</strong> {{ u.id }}</p>
+    <p><strong>Username:</strong> @{{ u.username }}</p>
+    <p><strong>Имя:</strong> {{ u.name }}</p>
+    <p><strong>Возраст:</strong> {{ u.age }}</p>
+    <p><strong>Пол / Ищу:</strong> {{ u.gender }} / {{ u.seek }}</p>
+    <p><strong>Город:</strong> {{ u.city }}</p>
+    <p><strong>Bio:</strong><br>{{ u.bio }}</p>
+    <p><strong>Диапазон поиска:</strong> {{ u.search_min_age }}–{{ u.search_max_age }}</p>
+    <p><strong>Только мой город:</strong> {% if u.only_my_city %}Да{% else %}Нет{% endif %}</p>
+    <p><strong>Активен:</strong> {% if u.is_active %}<span class="badge ok">да</span>{% else %}<span class="badge bad">бан</span>{% endif %}</p>
+  </div>
+  <div class="card">
+    <h3>Действия</h3>
+    {% if u.is_active %}
+      <form method="post" action="/admin/users/{{ u.id }}/ban"><button class="primary" type="submit">🔒 Забанить</button></form>
+    {% else %}
+      <form method="post" action="/admin/users/{{ u.id }}/unban"><button class="primary" type="submit">✅ Разбанить</button></form>
+    {% endif %}
+    <div class="muted" style="margin-top:8px">После действия вас вернёт на эту страницу.</div>
+    <p style="margin-top:16px"><a href="/admin/users">← Назад к списку</a></p>
+  </div>
+</div>
+{% endblock %}

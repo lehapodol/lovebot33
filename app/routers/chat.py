@@ -1,53 +1,73 @@
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
-from sqlalchemy import and_, select
-from ..db.session import get_sessionmaker
+from sqlalchemy import select
 from ..config import Config
+from ..db.session import get_sessionmaker
 from ..db.models import Match
-from ..services.relay import relay_message
 
 router = Router()
 
-@router.message(Command("end") | F.text.startswith("❌ Завершить чат"))
+def _partner_id(match: Match, uid: int) -> int:
+    return match.user2_id if match.user1_id == uid else match.user1_id
+
+@router.message(Command("end"))
+@router.message(F.text == "❌ Завершить чат")
 async def end_chat(m: Message):
-    uid = m.from_user.id
     cfg = Config.from_env()
     Session = get_sessionmaker(cfg.DATABASE_URL)
+    uid = m.from_user.id
     async with Session() as s:
-        mt = (await s.execute(
-            select(Match).where(
-                (Match.is_active_chat == True) & ((Match.user1_id == uid) | (Match.user2_id == uid))
-            )
-        )).scalar_one_or_none()
-        if not mt:
-            await m.answer("У вас нет активных чатов.")
+        q = select(Match).where((Match.is_active_chat == True) & ((Match.user1_id == uid) | (Match.user2_id == uid)))
+        res = await s.execute(q)
+        match = res.scalar_one_or_none()
+        if not match:
+            await m.answer("У вас сейчас нет активного чата.")
             return
-        mt.is_active_chat = False
+        match.is_active_chat = False
         await s.commit()
-        other = mt.user2_id if mt.user1_id == uid else mt.user1_id
-    await m.answer("Вы завершили чат. Возвращайтесь к поиску: /search")
+        pid = _partner_id(match, uid)
+    await m.answer("Чат завершён. Вернёмся в меню. Наберите /search или /settings.")
     try:
-        await m.bot.send_message(other, "Собеседник завершил чат. Вы можете продолжить поиск: /search")
+        await m.bot.send_message(pid, "Собеседник завершил чат.")
     except Exception:
         pass
 
-@router.message(F.text | F.photo | F.sticker | F.voice | F.video | F.document)
-async def relay_if_chatting(m: Message):
-    uid = m.from_user.id
+# Текст в активном чате, НО не команды (команды начинаются со '/')
+@router.message(F.text)
+async def relay_text_in_chat(m: Message):
+    # Пропускаем команды — пусть их обрабатывают другие роутеры
+    if m.text and m.text.startswith("/"):
+        return
     cfg = Config.from_env()
     Session = get_sessionmaker(cfg.DATABASE_URL)
+    uid = m.from_user.id
     async with Session() as s:
-        mt = (await s.execute(
-            select(Match).where(
-                (Match.is_active_chat == True) & ((Match.user1_id == uid) | (Match.user2_id == uid))
-            )
-        )).scalar_one_or_none()
-        if not mt:
-            return  # not in chat
-        peer_id = mt.user2_id if mt.user1_id == uid else mt.user1_id
-
+        q = select(Match).where((Match.is_active_chat == True) & ((Match.user1_id == uid) | (Match.user2_id == uid)))
+        res = await s.execute(q)
+        match = res.scalar_one_or_none()
+    if not match:
+        return
+    pid = _partner_id(match, uid)
     try:
-        await relay_message(m.bot, peer_id, m)
+        await m.send_copy(pid)
     except Exception:
-        await m.answer("Не удалось отправить сообщение собеседнику.")
+        await m.bot.send_message(pid, "Получено сообщение, которое я не смог переслать.")
+
+# Медиа в активном чате
+@router.message(F.content_type.in_({"photo","sticker","voice","video","document","audio","animation"}))
+async def relay_media_in_chat(m: Message):
+    cfg = Config.from_env()
+    Session = get_sessionmaker(cfg.DATABASE_URL)
+    uid = m.from_user.id
+    async with Session() as s:
+        q = select(Match).where((Match.is_active_chat == True) & ((Match.user1_id == uid) | (Match.user2_id == uid)))
+        res = await s.execute(q)
+        match = res.scalar_one_or_none()
+    if not match:
+        return
+    pid = _partner_id(match, uid)
+    try:
+        await m.send_copy(pid)
+    except Exception:
+        await m.bot.send_message(pid, "Получено сообщение, которое я не смог переслать.")

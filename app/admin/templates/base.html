@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админка — {% block title %}{% endblock %}</title>
+  <style>
+    body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu; margin:0; background:#0b1020; color:#e5e7eb;}
+    header{background:#111827; padding:12px 20px; display:flex; gap:20px; align-items:center; position:sticky; top:0}
+    a{color:#93c5fd; text-decoration:none}
+    a:hover{text-decoration:underline}
+    .container{max-width:1100px; margin:20px auto; padding:0 16px;}
+    .card{background:#111827; border:1px solid #1f2937; border-radius:12px; padding:16px; box-shadow:0 1px 0 #1f2937;}
+    .grid{display:grid; gap:12px}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .muted{color:#9ca3af}
+    input,select,button{background:#0b1220; color:#e5e7eb; border:1px solid #374151; border-radius:8px; padding:8px 10px}
+    button.primary{background:#2563eb; border-color:#2563eb; cursor:pointer}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th,td{border-bottom:1px solid #1f2937; padding:8px; vertical-align:top}
+    th{color:#9ca3af; text-align:left}
+    .badge{display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px}
+    .ok{background:#065f46; color:#d1fae5}
+    .bad{background:#7f1d1d; color:#fee2e2}
+    .pill{background:#1f2937; padding:2px 8px; border-radius:999px}
+    .row{display:flex; gap:8px; flex-wrap:wrap}
+    .right{margin-left:auto}
+    .mb8{margin-bottom:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>Админка</strong></div>
+    <nav class="row">
+      <a href="/admin/users">Пользователи</a>
+      <a href="/admin/reports">Жалобы</a>
+    </nav>
+    <div class="right muted">Basic Auth</div>
+  </header>
+  <div class="container">
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

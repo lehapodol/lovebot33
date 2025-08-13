@@ -7,7 +7,9 @@ from ..db.models import User
 
 router = Router()
 
-@router.message(Command("settings") | F.text == "⚙️ Настройки")
+@router.message(Command("settings"))
+@router.message(F.text == "⚙️ Настройки")
+@router.message(F.text.lower().in_({"настройки", "settings"}))
 async def settings(m: Message):
     cfg = Config.from_env()
     Session = get_sessionmaker(cfg.DATABASE_URL)
@@ -20,12 +22,12 @@ async def settings(m: Message):
         text = ("Настройки фильтров:\n"
                 f"Возраст: {u.search_min_age}-{u.search_max_age}\n"
                 f"Только мой город: {'Да' if u.only_my_city else 'Нет'}\n\n"
-                "Отправьте в чат в формате: \n"
+                "Отправьте в чат:\n"
                 "<code>возраст 20-30</code>\n"
                 "<code>город только</code> или <code>город любой</code>")
         await m.answer(text, parse_mode="HTML")
 
-@router.message(F.text.regexp(r"^возраст\s+(\d{1,2})-(\d{1,2})$", flags=0).as_("m"))
+@router.message(F.text.regexp(r"^возраст\s+(\d{1,2})-(\d{1,2})$").as_("match"))
 async def set_age_range(m: Message, match):
     min_a = int(match.group(1)); max_a = int(match.group(2))
     if min_a < 18 or max_a < min_a or max_a > 100:
@@ -35,7 +37,8 @@ async def set_age_range(m: Message, match):
     Session = get_sessionmaker(cfg.DATABASE_URL)
     async with Session() as s:
         u = await s.get(User, m.from_user.id)
-        if not u: return
+        if not u:
+            return
         u.search_min_age = min_a
         u.search_max_age = max_a
         await s.commit()
@@ -48,7 +51,8 @@ async def set_city_filter(m: Message):
     Session = get_sessionmaker(cfg.DATABASE_URL)
     async with Session() as s:
         u = await s.get(User, m.from_user.id)
-        if not u: return
+        if not u:
+            return
         u.only_my_city = only
         await s.commit()
     await m.answer("Фильтр по городу обновлён.")

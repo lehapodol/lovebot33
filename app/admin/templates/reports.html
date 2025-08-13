@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Жалобы{% endblock %}
+{% block body %}
+<div class="card mb8">
+  <form class="row" method="get">
+    <select name="status_filter">
+      <option value="open" {% if status_filter=='open' %}selected{% endif %}>Открытые</option>
+      <option value="closed" {% if status_filter=='closed' %}selected{% endif %}>Закрытые</option>
+      <option value="all" {% if status_filter=='all' %}selected{% endif %}>Все</option>
+    </select>
+    <button class="primary" type="submit">Показать</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="mb8 muted">Всего: {{ total }}</div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>От</th><th>На</th><th>Причина</th><th>Статус</th><th>Создано</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td><a href="/admin/users/{{ r.reporter_id }}">{{ r.reporter_id }}</a></td>
+        <td><a href="/admin/users/{{ r.reported_id }}">{{ r.reported_id }}</a></td>
+        <td style="max-width:420px">{{ r.reason }}</td>
+        <td>{% if r.status=='open' %}<span class="badge bad">open</span>{% else %}<span class="badge ok">closed</span>{% endif %}</td>
+        <td>{{ r.created_at }}</td>
+        <td>
+          {% if r.status=='open' %}
+          <form method="post" action="/admin/reports/{{ r.id }}/close"><button class="primary" type="submit">Закрыть</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

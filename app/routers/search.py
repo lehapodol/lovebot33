@@ -8,7 +8,9 @@ from ..keyboards.inline import candidate_inline_kb
 
 router = Router()
 
-@router.message(Command("search") | F.text == "🔎 Поиск")
+@router.message(Command("search"))
+@router.message(F.text == "🔎 Поиск")
+@router.message(F.text.lower().in_({"поиск", "search"}))
 async def search(m: Message):
     cfg = Config.from_env()
     Session = get_sessionmaker(cfg.DATABASE_URL)
@@ -20,7 +22,7 @@ async def search(m: Message):
         caption = f"👤 <b>{cand.name}</b>, {cand.age}\n{cand.city or ''}\n\n{cand.bio or ''}"
         if liked_me:
             caption += "\n\n💡 Этому человеку вы уже понравились!"
-        if cand.photo_file_id:
+        if getattr(cand, "photo_file_id", None):
             await m.answer_photo(cand.photo_file_id, caption=caption, parse_mode="HTML",
                                  reply_markup=candidate_inline_kb(cand.id))
         else:
@@ -28,5 +30,4 @@ async def search(m: Message):
 
 @router.message(F.text == "➡️ Дальше")
 async def ignored_button(m: Message):
-    # Inline-only; ignore text variant
     pass
